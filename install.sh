@@ -133,9 +133,9 @@ detect_nerdfonts() {
 # ── NerdFont test display ────────────────────────────────────────────────────
 show_nerdfonts_test() {
     printf "\n  ${DIM}If these icons render correctly, you have NerdFonts:${RESET}\n"
-    printf "  󱚡  󰍛    󰥔    󰏘  󰚞  󰔟  󰛦  󰘬\n"
-    printf "  ${DIM}(model, context, git, folder, clock, effort,${RESET}\n"
-    printf "  ${DIM} style, tokens, rate, agent, worktree)${RESET}\n\n"
+    printf "    󰧑        󰔛  󰿗  󰚩  󰙅      󰀬  󰊚\n"
+    printf "  ${DIM}(model, context, git, pull request, folder, duration, effort,${RESET}\n"
+    printf "  ${DIM} agent, worktree, version, style, tokens, rate limit)${RESET}\n\n"
 }
 
 # ── Segment selector ──────────────────────────────────────────────────────────
@@ -150,6 +150,7 @@ select_segments() {
         "model:Model name (Opus/Sonnet/Haiku):true"
         "context:Context window usage:true"
         "git:Git branch and status:true"
+        "pr:Open pull request for the branch:true"
         "directory:Current directory name:true"
         "duration:Session duration:true"
         "cost:Session cost (API users):true"
@@ -258,11 +259,11 @@ main() {
     # ── Preset selection ──────────────────────────────────────────────────────
     local preset
     preset=$(prompt_choice "Choose a preset:" \
-        "Minimal    - Model, context, git branch" \
-        "Standard   - Most info on one clean line (recommended)" \
-        "Pottekkat  - Standard + tokens, output style" \
-        "Full       - Everything including version, API time" \
-        "Custom     - Choose individual segments")
+        "Minimal        - Model, context, git branch" \
+        "Standard       - Most info on one clean line (recommended)" \
+        "1000x Engineer - Standard + tokens, output style" \
+        "Full           - Everything including version, API time" \
+        "Custom         - Choose individual segments")
 
     local segments=""
     local context_style="bar"
@@ -276,15 +277,15 @@ main() {
             info "Minimal preset selected"
             ;;
         2)
-            segments="agent,worktree,model,context,git,directory,duration,cost,lines,effort,rate_5h,rate_7d,extra"
+            segments="agent,worktree,model,context,git,pr,directory,duration,cost,lines,effort,rate_5h,rate_7d,extra"
             info "Standard preset selected"
             ;;
         3)
-            segments="agent,worktree,model,context,git,directory,duration,cost,lines,tokens,effort,style,rate_5h,rate_7d,extra"
-            info "Pottekkat preset selected"
+            segments="agent,worktree,model,context,git,pr,directory,duration,cost,lines,tokens,effort,style,rate_5h,rate_7d,extra"
+            info "1000x Engineer preset selected"
             ;;
         4)
-            segments="agent,worktree,model,context,git,directory,duration,cost,lines,tokens,effort,version,style,api_time,rate_5h,rate_7d,extra"
+            segments="agent,worktree,model,context,git,pr,directory,duration,cost,lines,tokens,effort,version,style,api_time,rate_5h,rate_7d,extra"
             info "Full preset selected"
             ;;
         5)
@@ -292,7 +293,7 @@ main() {
             info "Custom segments: $segments"
             ;;
         *)
-            segments="agent,worktree,model,context,git,directory,duration,cost,lines,effort,rate_5h,rate_7d,extra"
+            segments="agent,worktree,model,context,git,pr,directory,duration,cost,lines,effort,rate_5h,rate_7d,extra"
             info "Standard preset selected (default)"
             ;;
     esac
@@ -386,7 +387,7 @@ EOF
     local now
     now=$(date +%s)
     jq -n --arg pwd "$PWD" --argjson r5 "$((now + 7200))" --argjson r7 "$((now + 604800))" '{
-      model:{id:"claude-opus-4-6",display_name:"Opus 4.6 (1M context)"},
+      model:{id:"claude-opus-5-6",display_name:"Opus 5.6 (1M context)"},
       cwd:$pwd,
       workspace:{current_dir:$pwd},
       context_window:{context_window_size:1000000,used_percentage:42,total_input_tokens:185000,total_output_tokens:23000,

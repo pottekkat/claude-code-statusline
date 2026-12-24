@@ -13,7 +13,7 @@ Forked from [daniel3303/ClaudeCodeStatusLine](https://github.com/daniel3303/Clau
 
 - **NerdFont icons** with automatic text fallbacks
 - **Configurable segments** — show exactly the info you want
-- **Presets** — Minimal, Standard, Pottekkat, Full, or Custom
+- **Presets** — Minimal, Standard, 1000x Engineer, Full, or Custom
 - **Color-coded indicators** — green/yellow/red based on usage levels
 - **Progress bars** — visual context and rate limit usage
 - **Auto-compact aware** — context % reflects your configured compact window
@@ -21,6 +21,7 @@ Forked from [daniel3303/ClaudeCodeStatusLine](https://github.com/daniel3303/Clau
   - Model name (color-coded by type)
   - Context window usage (bar, percentage, or token count)
   - Git branch, dirty status, ahead/behind
+  - Open pull request, colored by review state
   - Current directory
   - Session duration
   - Session cost (USD)
@@ -52,17 +53,17 @@ Clean display with session stats and rate limits.
 ![Standard preset](screenshots/standard.png)
 
 ```
-agent, worktree, model, context, git, directory, duration, cost, lines, effort, rate_5h, rate_7d, extra
+agent, worktree, model, context, git, pr, directory, duration, cost, lines, effort, rate_5h, rate_7d, extra
 ```
 
-### Pottekkat
+### 1000x Engineer
 
 Standard with token counts and output style.
 
-![Pottekkat preset](screenshots/pottekkat.png)
+![1000x Engineer preset](screenshots/1000x-engineer.png)
 
 ```
-agent, worktree, model, context, git, directory, duration, cost, lines, tokens, effort, style, rate_5h, rate_7d, extra
+agent, worktree, model, context, git, pr, directory, duration, cost, lines, tokens, effort, style, rate_5h, rate_7d, extra
 ```
 
 ### Full
@@ -72,7 +73,7 @@ Everything including version, API time percentage, and all segments.
 ![Full preset](screenshots/full.png)
 
 ```
-agent, worktree, model, context, git, directory, duration, cost, lines, tokens, effort, version, style, api_time, rate_5h, rate_7d, extra
+agent, worktree, model, context, git, pr, directory, duration, cost, lines, tokens, effort, version, style, api_time, rate_5h, rate_7d, extra
 ```
 
 ## Installation
@@ -106,7 +107,10 @@ bash install.sh
 
 ### Manual Setup (without installer)
 
-1. Copy `statusline.sh` to `~/.claude/statusline.sh`
+1. Copy `statusline.sh` to `~/.claude/statusline.sh`, or symlink it from a clone so `git pull` updates it:
+   ```bash
+   ln -s "$PWD/statusline.sh" ~/.claude/statusline.sh
+   ```
 2. Create `~/.claude/statusline-config.json` (see [Configuration](#configuration))
 3. Add to `~/.claude/settings.json`:
    ```json
@@ -134,7 +138,7 @@ The installer creates a config file at `~/.claude/statusline-config.json`:
 ```json
 {
   "nerdfonts": true,
-  "segments": "agent,worktree,model,context,git,directory,duration,cost,lines,effort,rate_5h,rate_7d,extra",
+  "segments": "agent,worktree,model,context,git,pr,directory,duration,cost,lines,effort,rate_5h,rate_7d,extra",
   "context_style": "bar",
   "rate_style": "bar"
 }
@@ -158,12 +162,13 @@ The installer creates a config file at `~/.claude/statusline-config.json`:
 | `model` | Model name, colored by type | Always |
 | `context` | Context window usage | Always |
 | `git` | Branch, dirty, ahead/behind | In a git repo |
+| `pr` | Open pull request or GitLab merge request, colored by review state | When the branch has one open |
 | `directory` | Current directory name | Always |
 | `duration` | Session wall-clock time | After first response |
 | `cost` | Session cost in USD | API users with cost > 0 |
 | `lines` | Lines added/removed | After code changes |
 | `tokens` | Input/output token counts | After first response |
-| `effort` | Thinking effort (high/low/medium) | When set to non-default |
+| `effort` | Thinking effort (low/medium/high/xhigh/max) | When the model supports effort |
 | `version` | Claude Code version | Always |
 | `style` | Output style name | When non-default |
 | `api_time` | API time percentage | Used with `duration` |
@@ -194,7 +199,7 @@ When `CLAUDE_CODE_AUTO_COMPACT_WINDOW` is set in your settings, the context usag
 
 Rate limit data comes from either:
 1. The built-in `rate_limits` field in the JSON (newer Claude Code versions)
-2. OAuth API fallback (`api.anthropic.com/api/oauth/usage`) with 60-second caching
+2. OAuth API fallback (`api.anthropic.com/api/oauth/usage`) with 5-minute caching
 
 ## License
 

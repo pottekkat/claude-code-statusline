@@ -20,7 +20,7 @@ CACHE_TTL=300
 
 # ── Default config (overridden by config file) ────────────────────────────────
 USE_NERDFONTS=true
-SEGMENTS="agent,worktree,model,context,git,directory,duration,cost,lines,tokens,effort,style,rate_5h,rate_7d,extra"
+SEGMENTS="agent,worktree,model,context,git,pr,directory,duration,cost,lines,tokens,effort,style,rate_5h,rate_7d,extra"
 CONTEXT_STYLE="bar"    # "bar" | "percent" | "tokens"
 RATE_STYLE="bar"       # "bar" | "percent"
 
@@ -30,21 +30,19 @@ RATE_STYLE="bar"       # "bar" | "percent"
 
 # ── NerdFont Icons (used when nerdfonts=true) ─────────────────────────────────
 # Find more icons at https://www.nerdfonts.com/cheat-sheet
-# IMPORTANT: keep every NerdFont icon below SINGLE-WIDTH (codepoint < U+F0000).
-# Material Design glyphs (>= U+F0000) render double-width but Claude Code's
-# width calc counts them as 1 cell, which shifts and corrupts the statusline.
-NF_ICON_MODEL=""             # Microchip          — model name
-NF_ICON_CONTEXT=""             # Server             — context window usage
-NF_ICON_GIT=""                # Git branch         — git branch name
-NF_ICON_FOLDER=""              # Folder             — current directory
-NF_ICON_CLOCK=""             # Clock              — session duration
-NF_ICON_EFFORT=""             # Lightning bolt     — thinking effort
-NF_ICON_AGENT=""             # Android            — agent name
-NF_ICON_WORKTREE=""             # Code fork          — worktree
-NF_ICON_VERSION=""             # Tag                — claude code version
-NF_ICON_STYLE=""             # Paint brush        — output style
-NF_ICON_TOKENS=""             # Hashtag            — token counts
-NF_ICON_RATE=""             # Hourglass          — rate limits
+NF_ICON_MODEL=""              # Sparkle            — model name
+NF_ICON_CONTEXT="󰧑"            # Brain              — context window usage
+NF_ICON_GIT=""                # Git branch         — git branch name
+NF_ICON_PR=""                 # Pull request       — open pull request
+NF_ICON_FOLDER=""             # Folder             — current directory
+NF_ICON_CLOCK="󰔛"              # Stopwatch          — session duration
+NF_ICON_EFFORT="󰿗"             # Flexed arm         — thinking effort
+NF_ICON_AGENT="󰚩"              # Robot              — agent name
+NF_ICON_WORKTREE="󰙅"           # Folder tree        — worktree
+NF_ICON_VERSION=""            # Tag                — claude code version
+NF_ICON_STYLE=""              # Paint brush        — output style
+NF_ICON_TOKENS="󰀬"             # Letters            — token counts
+NF_ICON_RATE="󰊚"               # Gauge              — rate limits
 NF_ICON_DIRTY="*"              # Dirty indicator    — uncommitted changes
 NF_ICON_BAR_FULL="█"           # Progress bar fill
 NF_ICON_BAR_EMPTY="░"          # Progress bar empty
@@ -62,6 +60,7 @@ TXT_ICON_VERSION="v"
 TXT_ICON_STYLE="Style:"
 TXT_ICON_TOKENS="Tokens:"
 TXT_ICON_RATE=""
+TXT_ICON_PR="PR"
 TXT_ICON_DIRTY="*"
 TXT_ICON_BAR_FULL="#"
 TXT_ICON_BAR_EMPTY="."
@@ -72,7 +71,7 @@ TXT_ICON_BAR_EMPTY="."
 load_config() {
     if [[ -f "$CONFIG_FILE" ]]; then
         USE_NERDFONTS=$(jq -r 'if has("nerdfonts") then .nerdfonts else true end' "$CONFIG_FILE" 2>/dev/null || echo "true")
-        SEGMENTS=$(jq -r '.segments // "agent,worktree,model,context,git,directory,duration,cost,lines,tokens,effort,style,rate_5h,rate_7d,extra"' "$CONFIG_FILE" 2>/dev/null || echo "agent,worktree,model,context,git,directory,duration,cost,lines,tokens,effort,style,rate_5h,rate_7d,extra")
+        SEGMENTS=$(jq -r '.segments // "agent,worktree,model,context,git,pr,directory,duration,cost,lines,tokens,effort,style,rate_5h,rate_7d,extra"' "$CONFIG_FILE" 2>/dev/null || echo "agent,worktree,model,context,git,pr,directory,duration,cost,lines,tokens,effort,style,rate_5h,rate_7d,extra")
         CONTEXT_STYLE=$(jq -r '.context_style // "bar"' "$CONFIG_FILE" 2>/dev/null || echo "bar")
         RATE_STYLE=$(jq -r '.rate_style // "bar"' "$CONFIG_FILE" 2>/dev/null || echo "bar")
     fi
@@ -112,6 +111,7 @@ setup_icons() {
         ICON_MODEL="$NF_ICON_MODEL"
         ICON_CONTEXT="$NF_ICON_CONTEXT"
         ICON_GIT="$NF_ICON_GIT"
+        ICON_PR="$NF_ICON_PR"
         ICON_FOLDER="$NF_ICON_FOLDER"
         ICON_CLOCK="$NF_ICON_CLOCK"
         ICON_EFFORT="$NF_ICON_EFFORT"
@@ -128,6 +128,7 @@ setup_icons() {
         ICON_MODEL="$TXT_ICON_MODEL"
         ICON_CONTEXT="$TXT_ICON_CONTEXT"
         ICON_GIT="$TXT_ICON_GIT"
+        ICON_PR="$TXT_ICON_PR"
         ICON_FOLDER="$TXT_ICON_FOLDER"
         ICON_CLOCK="$TXT_ICON_CLOCK"
         ICON_EFFORT="$TXT_ICON_EFFORT"
@@ -348,6 +349,7 @@ main() {
     local COST DURATION_MS API_DURATION_MS LINES_ADD LINES_DEL
     local RATE_5H_PCT RATE_5H_RESET RATE_7D_PCT RATE_7D_RESET
     local VERSION OUTPUT_STYLE AGENT_NAME WORKTREE_NAME WORKTREE_BRANCH
+    local PR_NUMBER PR_STATE PR_KIND
 
     MODEL_NAME=$(jval '.model.display_name')
     MODEL_ID=$(jval '.model.id')
@@ -373,10 +375,18 @@ main() {
     AGENT_NAME=$(jval '.agent.name')
     WORKTREE_NAME=$(jval '.worktree.name')
     WORKTREE_BRANCH=$(jval '.worktree.branch')
+    PR_NUMBER=$(jval '.pr.number')
+    PR_STATE=$(jval '.pr.review_state')
+    PR_KIND=$(jval '.pr.kind')
 
-    # ── Effort level (from env or settings.json) ──────────────────────────────
-    local EFFORT=""
-    if [[ -n "${CLAUDE_CODE_EFFORT_LEVEL:-}" ]]; then
+    # ── Effort level ──────────────────────────────────────────────────────────
+    # Claude Code sends effort.level when the model supports effort. Older
+    # versions don't, so fall back to the env var, then settings.json.
+    local EFFORT
+    EFFORT=$(jval '.effort.level')
+    if [[ -n "$EFFORT" ]]; then
+        :
+    elif [[ -n "${CLAUDE_CODE_EFFORT_LEVEL:-}" ]]; then
         EFFORT="$CLAUDE_CODE_EFFORT_LEVEL"
     elif [[ -f "$SETTINGS_FILE" ]]; then
         EFFORT=$(jq -r '.effortLevel // empty' "$SETTINGS_FILE" 2>/dev/null) || true
@@ -490,6 +500,7 @@ main() {
     if has_segment "effort" && [[ -n "$EFFORT" && "$EFFORT" != "default" ]]; then
         case "$EFFORT" in
             max)    _append "${white}$(icon "$ICON_EFFORT")${br_magenta}Max effort${reset}";;
+            xhigh)  _append "${white}$(icon "$ICON_EFFORT")${br_magenta}XHigh effort${reset}";;
             high)   _append "${white}$(icon "$ICON_EFFORT")${magenta}High effort${reset}";;
             low)    _append "${white}$(icon "$ICON_EFFORT")Low effort${reset}";;
             medium) _append "${white}$(icon "$ICON_EFFORT")Medium effort${reset}";;
@@ -544,6 +555,19 @@ main() {
             git_text+=" ${br_red}↓${GIT_BEHIND}${reset}"
         fi
         _append "$git_text"
+    fi
+
+    # Pull request (sent only while the branch has an open PR or GitLab MR)
+    if has_segment "pr" && [[ -n "$PR_NUMBER" ]]; then
+        local pr_color="$br_blue" pr_prefix="#"
+        case "$PR_STATE" in
+            approved)          pr_color="$br_green";;
+            pending)           pr_color="$yellow";;
+            changes_requested) pr_color="$br_red";;
+            draft)             pr_color="$br_black";;
+        esac
+        if [[ "$PR_KIND" == "mr" ]]; then pr_prefix="!"; fi
+        _append "${white}$(icon "$ICON_PR")${pr_color}${pr_prefix}${PR_NUMBER}${reset}"
     fi
 
     # Directory
