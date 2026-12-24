@@ -16,7 +16,7 @@ const isPostInstall = process.env.npm_lifecycle_event === "postinstall";
 if (isPostInstall) {
   // During npm install, just ensure the script is available
   console.log("\nClaude Code Statusline installed.");
-  console.log("Run 'npx claude-code-statusline' to configure.\n");
+  console.log("Run 'npx github:pottekkat/claude-code-statusline' to configure.\n");
   process.exit(0);
 }
 

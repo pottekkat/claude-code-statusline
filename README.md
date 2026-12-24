@@ -81,7 +81,7 @@ agent, worktree, model, context, git, pr, directory, duration, cost, lines, toke
 ### Quick Install (npx)
 
 ```bash
-npx claude-code-statusline
+npx github:pottekkat/claude-code-statusline
 ```
 
 ### One-line Install (curl)
@@ -128,7 +128,7 @@ bash install.sh
 ```bash
 bash install.sh --uninstall
 # or
-npx claude-code-statusline --uninstall
+npx github:pottekkat/claude-code-statusline --uninstall
 ```
 
 ## Configuration
