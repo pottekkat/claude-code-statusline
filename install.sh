@@ -50,18 +50,19 @@ prompt_yn() {
     [[ "$yn" =~ ^[Yy] ]]
 }
 
+# The menu goes to stderr because callers capture stdout to get the answer.
 prompt_choice() {
     local msg="$1"
     shift
     local options=("$@")
-    printf "\n${CYAN}     ?${RESET} %s\n" "$msg"
+    printf "\n${CYAN}     ?${RESET} %s\n" "$msg" >&2
     for i in "${!options[@]}"; do
-        printf "       ${DIM}%d)${RESET} %s\n" $((i+1)) "${options[$i]}"
+        printf "       ${DIM}%d)${RESET} %s\n" $((i+1)) "${options[$i]}" >&2
     done
-    printf "       ${DIM}Choose [1-%d]:${RESET} " "${#options[@]}"
+    printf "       ${DIM}Choose [1-%d]:${RESET} " "${#options[@]}" >&2
     local choice
     read -r choice
-    echo "${choice:-1}"
+    echo "$choice"
 }
 
 # ── Header ────────────────────────────────────────────────────────────────────
@@ -141,7 +142,7 @@ show_nerdfonts_test() {
 select_segments() {
     local segments=()
 
-    printf "\n${CYAN}     ?${RESET} Select which segments to show ${DIM}(y/n for each):${RESET}\n\n"
+    printf "\n${CYAN}     ?${RESET} Select which segments to show ${DIM}(y/n for each):${RESET}\n\n" >&2
 
     local all_segments=(
         "agent:Agent name (when running as agent):true"
@@ -176,7 +177,7 @@ select_segments() {
             default_label="y/N"
         fi
 
-        printf "       ${DIM}%-12s${RESET} %-40s ${DIM}[%s]${RESET} " "$key" "$desc" "$default_label"
+        printf "       ${DIM}%-12s${RESET} %-40s ${DIM}[%s]${RESET} " "$key" "$desc" "$default_label" >&2
         local yn
         read -r yn
         yn="${yn:-$( [[ "$default" == "true" ]] && echo "y" || echo "n" )}"
@@ -332,7 +333,9 @@ main() {
     # Ensure directory exists
     mkdir -p "$CLAUDE_DIR"
 
-    # Copy or download statusline script
+    # Copy or download statusline script. Remove the old one first: it may be a
+    # symlink to a clone of this repo, which must not be written through.
+    rm -f "$STATUSLINE_DEST"
     if [[ -n "$SCRIPT_DIR" && -f "$STATUSLINE_SRC" ]]; then
         cp "$STATUSLINE_SRC" "$STATUSLINE_DEST"
     else
@@ -403,4 +406,6 @@ EOF
     printf "${DIM}  Run 'bash install.sh --uninstall' to remove.${RESET}\n\n"
 }
 
-main "$@"
+# With `curl ... | bash`, stdin is this script, so read answers from the terminal.
+# Keep this on one line: bash must have read it all before stdin changes.
+if [[ ! -t 0 && -z "${BASH_SOURCE[0]:-}" ]] && (: </dev/tty) 2>/dev/null; then main "$@" </dev/tty; else main "$@"; fi; exit
